@@ -39,12 +39,6 @@ in
           IdentityFile = "~/.ssh/github";
           IdentitiesOnly = true;
         };
-        "git.lan" = {
-          User = "git";
-          Port = 222;
-          IdentityFile = "~/.ssh/forgejo";
-          IdentitiesOnly = true;
-        };
         "little-ghost" = {
           HostName = "little-ghost.lan";
           User = owner;

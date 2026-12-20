@@ -10,3 +10,23 @@ learning about the dendritic pattern:
     - Repo I tried to model my current repo after
 - [vic](https://dendrix.denful.dev/Dendritic.html)
     - Small post talking about the dendritic pattern and how it works 
+
+## Private SSH hosts
+
+`modules/ssh.nix` only manages hosts that are safe to publish. Private hosts go
+in `~/.ssh/config.local`, which is not managed by this repo and is included at
+the top of the generated `~/.ssh/config`. Each machine needs its own copy, along
+with the matching key in `~/.ssh/`.
+
+| Host            | User    | Port | Key                  |
+| --------------- | ------- | ---- | -------------------- |
+| VPS             | `jorge` | 22   | `~/.ssh/ionos_vps`   |
+| Forgejo         | `git`   | 222  | `~/.ssh/forgejo`     |
+
+```
+Host <hostname>
+  User <user>
+  Port <port>
+  IdentityFile <key>
+  IdentitiesOnly yes
+```
