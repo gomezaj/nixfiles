@@ -8,6 +8,8 @@
       desktop
       dev
       terminal
+      inputs.disko.nixosModules.disko
+      inputs.self.diskoConfigurations.little-ghost
     ];
   };
 }
