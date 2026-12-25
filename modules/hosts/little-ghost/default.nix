@@ -8,6 +8,7 @@
       desktop
       dev
       terminal
+      gaming
       inputs.disko.nixosModules.disko
       inputs.self.diskoConfigurations.little-ghost
     ];
