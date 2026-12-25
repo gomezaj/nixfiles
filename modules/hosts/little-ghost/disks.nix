@@ -59,7 +59,7 @@ in
             "-m"
             "0"
           ];
-          mountpoint = "/data";
+          mountpoint = "/storage";
           mountOptions = [ "noatime" ];
         };
       };
@@ -67,7 +67,7 @@ in
   };
 
   flake.modules.nixos.little-ghost = {
-    systemd.tmpfiles.settings.data."/data".d = {
+    systemd.tmpfiles.settings.data."/storage".d = {
       user = owner;
       group = "users";
       mode = "0755";
