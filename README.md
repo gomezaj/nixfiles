@@ -30,3 +30,84 @@ Host <hostname>
   IdentityFile <key>
   IdentitiesOnly yes
 ```
+
+## Installing a NixOS host
+
+Each host describes its drives for
+[disko](https://github.com/nix-community/disko) in
+`modules/hosts/<host>/disks.nix`. **These steps erase every drive listed there.**
+Don't switch to a host's config on an install that disko didn't format: its
+mounts won't exist.
+
+1. If you're reinstalling, back up the SSH keys to a USB drive mounted at
+   `/mnt/usb`. Unplug it only after seeing `Backup OK`. The copy isn't encrypted, so keep the drive somewhere safe.
+
+   ```sh
+   sudo mkdir -p /mnt/usb/nixos-backup
+   sudo cp -r --preserve=mode,timestamps ~/.ssh /etc/ssh /mnt/usb/nixos-backup/
+   sync
+   sudo diff -r ~/.ssh /mnt/usb/nixos-backup/.ssh &&
+     sudo diff -r /etc/ssh /mnt/usb/nixos-backup/ssh &&
+     sudo umount /mnt/usb && echo "Backup OK"
+   ```
+
+2. If the host uses Secure Boot, put it in Setup Mode in the firmware. Then boot
+   the NixOS installer from a separate USB stick and connect to the network.
+3. Check that every `device` in the host's `disks.nix` is listed and is the drive
+   you expect:
+
+   ```sh
+   ls -l /dev/disk/by-id/
+   lsblk -o NAME,SIZE,MODEL,SERIAL
+   ```
+
+4. If the host's drives are encrypted, set the disk passphrase. All the encrypted
+   partitions share it, and there is no recovery without it.
+
+   ```sh
+   read -rsp 'Passphrase: ' p1; echo; read -rsp 'Again: ' p2; echo
+   [ -n "$p1" ] && [ "$p1" = "$p2" ] && (umask 077; printf %s "$p1" > /tmp/secret.key) && echo saved || echo 'empty or mismatched, try again'
+   unset p1 p2
+   ```
+
+5. Partition, format and mount, then install:
+
+   ```sh
+   export NIX_CONFIG='experimental-features = nix-command flakes'
+   sudo --preserve-env=NIX_CONFIG nix run github:nix-community/disko -- \
+     --mode destroy,format,mount --flake github:gomezaj/nixfiles#<host>
+   sudo nixos-install --no-root-passwd --flake github:gomezaj/nixfiles#<host>
+   sudo nixos-enter --root /mnt -c 'passwd jorge'
+   ```
+
+6. Reboot and log in as `jorge`. If the host uses Secure Boot, run
+   `sudo sbctl status`. The installer doesn't stop if enrolling the keys fails, so
+   if it still reports Setup Mode, run `sudo sbctl enroll-keys -m -f`. Then turn
+   on Secure Boot in the firmware.
+7. If you made a backup in step 1, mount the backup drive. Check its name with `lsblk`
+   and replace `sdX1`:
+
+   ```sh
+   sudo mkdir -p /mnt/usb
+   sudo mount -o ro /dev/sdX1 /mnt/usb
+   ```
+
+8. Restore the SSH keys. `~/.ssh/config` is a symlink, so `-type f` skips it;
+   Home Manager generates that one.
+
+   ```sh
+   install -d -m 700 ~/.ssh
+   sudo find /mnt/usb/nixos-backup/.ssh -type f \
+     -exec install -o jorge -g users -m 600 -t /home/jorge/.ssh {} +
+   sudo find /mnt/usb/nixos-backup/ssh -type f -name 'ssh_host_*' \
+     -exec install -m 600 -t /etc/ssh {} +
+   sudo systemctl restart sshd
+   ```
+
+9. Check that GitHub greets you by username, then unmount the drive. Delete
+   `nixos-backup` from it once everything works.
+
+   ```sh
+   ssh -T git@github.com
+   sudo umount /mnt/usb
+   ```
