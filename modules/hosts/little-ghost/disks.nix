@@ -9,6 +9,8 @@ let
     inherit name content;
     passwordFile = "/tmp/secret.key";
     settings.allowDiscards = true;
+    # Unlocks from the TPM once enrolled; falls back to the passphrase otherwise.
+    settings.crypttabExtraOpts = [ "tpm2-device=auto" ];
   };
 in
 {
