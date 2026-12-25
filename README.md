@@ -84,7 +84,20 @@ mounts won't exist.
    `sudo sbctl status`. The installer doesn't stop if enrolling the keys fails, so
    if it still reports Setup Mode, run `sudo sbctl enroll-keys -m -f`. Then turn
    on Secure Boot in the firmware.
-7. If you made a backup in step 1, mount the backup drive. Check its name with `lsblk`
+7. If the host's `disks.nix` sets `tpm2-device=auto`, enroll the TPM so the drives
+   unlock without the passphrase. Do this only once Secure Boot is on, because the
+   unlock is tied to its state. List the host's encrypted partitions with
+   `lsblk -o PARTLABEL,FSTYPE | grep crypto_LUKS`, then run this for each one:
+
+   ```sh
+   sudo systemd-cryptenroll --tpm2-device=auto --tpm2-pcrs=7 \
+     /dev/disk/by-partlabel/<partlabel>
+   ```
+
+   Reboot to check that it works. The passphrase stays valid as a fallback. If a
+   firmware or Secure Boot change stops the TPM unlock, run the command again with
+   `--wipe-slot=tpm2` added.
+8. If you made a backup in step 1, mount the backup drive. Check its name with `lsblk`
    and replace `sdX1`:
 
    ```sh
@@ -92,7 +105,7 @@ mounts won't exist.
    sudo mount -o ro /dev/sdX1 /mnt/usb
    ```
 
-8. Restore the SSH keys. `~/.ssh/config` is a symlink, so `-type f` skips it;
+9. Restore the SSH keys. `~/.ssh/config` is a symlink, so `-type f` skips it;
    Home Manager generates that one.
 
    ```sh
@@ -104,10 +117,10 @@ mounts won't exist.
    sudo systemctl restart sshd
    ```
 
-9. Check that GitHub greets you by username, then unmount the drive. Delete
-   `nixos-backup` from it once everything works.
+10. Check that GitHub greets you by username, then unmount the drive. Delete
+    `nixos-backup` from it once everything works.
 
-   ```sh
-   ssh -T git@github.com
-   sudo umount /mnt/usb
-   ```
+    ```sh
+    ssh -T git@github.com
+    sudo umount /mnt/usb
+    ```
