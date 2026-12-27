@@ -35,7 +35,23 @@ let
       };
 
       config = {
-        package = lib.mkDefault pkgs.herdr;
+        # WORKAROUND: nixpkgs' darwin stdenv moved to clang 23, which makes
+        # -Wincompatible-pointer-types an error and breaks zig 0.16's C
+        # bootstrap (zig2.c). Hydra fails too, so nothing is cached. Drop this
+        # once nixpkgs' zig_0_16 builds on darwin again.
+        package = lib.mkDefault (
+          if pkgs.stdenv.hostPlatform.isDarwin then
+            pkgs.herdr.override {
+              zig_0_16 = pkgs.zig_0_16.overrideAttrs (old: {
+                env = (old.env or { }) // {
+                  NIX_CFLAGS_COMPILE =
+                    toString (old.env.NIX_CFLAGS_COMPILE or "") + " -Wno-error=incompatible-pointer-types";
+                };
+              });
+            }
+          else
+            pkgs.herdr
+        );
 
         constructFiles."config.toml" = {
           relPath = "config.toml";
